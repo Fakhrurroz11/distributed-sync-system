@@ -1,0 +1,129 @@
+version: '3.8'
+
+services:
+  # --- Service Redis (dibutuhkan oleh Raft & Queue) ---
+  redis:
+    image: redis:alpine
+    container_name: redis_server
+    ports: ["6379:6379"]
+    networks: [distributed_app_net]
+    # Restart policy is good practice for background services
+    restart: unless-stopped
+
+  # --- Service Raft Nodes ---
+  raft_node_1:
+    build: .
+    container_name: raft_node_1
+    environment:
+      NODE_ID: "raft_1" # Unique ID
+      NODE_TYPE: "raft"
+      PYTHONUNBUFFERED: 1
+    ports: ["8001:8001"] # Map internal port 8001 ke host 8001
+    networks: [distributed_app_net]
+    depends_on: [redis]
+    restart: unless-stopped
+  raft_node_2:
+    build: .
+    container_name: raft_node_2
+    environment: { NODE_ID: "raft_2", NODE_TYPE: "raft", PYTHONUNBUFFERED: 1 }
+    ports: ["8002:8002"] # Map internal port 8002 ke host 8002
+    networks: [distributed_app_net]
+    depends_on: [redis]
+    restart: unless-stopped
+  raft_node_3:
+    build: .
+    container_name: raft_node_3
+    environment: { NODE_ID: "raft_3", NODE_TYPE: "raft", PYTHONUNBUFFERED: 1 }
+    ports: ["8003:8003"] # Map internal port 8003 ke host 8003
+    networks: [distributed_app_net]
+    depends_on: [redis]
+    restart: unless-stopped
+
+  # --- Service PBFT Nodes ---
+  pbft_node_1:
+    build: .
+    container_name: pbft_node_1
+    environment:
+      NODE_ID: "pbft_1" # Unique ID
+      NODE_TYPE: "pbft"
+      PYTHONUNBUFFERED: 1
+    # Gunakan port internal berbeda (900x) agar lebih jelas saat debugging
+    # Map ke port host yang berbeda juga (900x)
+    ports: ["9001:9001"]
+    networks: [distributed_app_net]
+    restart: unless-stopped
+  pbft_node_2:
+    build: .
+    container_name: pbft_node_2
+    environment: { NODE_ID: "pbft_2", NODE_TYPE: "pbft", PYTHONUNBUFFERED: 1 }
+    ports: ["9002:9002"]
+    networks: [distributed_app_net]
+    restart: unless-stopped
+  pbft_node_3:
+    build: .
+    container_name: pbft_node_3
+    environment: { NODE_ID: "pbft_3", NODE_TYPE: "pbft", PYTHONUNBUFFERED: 1 }
+    ports: ["9003:9003"]
+    networks: [distributed_app_net]
+    restart: unless-stopped
+  pbft_node_4:
+    build: .
+    container_name: pbft_node_4
+    environment: { NODE_ID: "pbft_4", NODE_TYPE: "pbft", PYTHONUNBUFFERED: 1 }
+    ports: ["9004:9004"]
+    networks: [distributed_app_net]
+    restart: unless-stopped
+  queue_node_1:
+    build: .
+    container_name: queue_node_1
+    environment:
+      NODE_ID: "queue_1" # ID Unik
+      NODE_TYPE: "queue"
+      PYTHONUNBUFFERED: 1
+    ports: ["8011:8011"] # Port Host 8011 -> Port Internal 8011
+    networks: [distributed_app_net]
+    depends_on: [redis]
+    restart: unless-stopped
+  queue_node_2:
+    build: .
+    container_name: queue_node_2
+    environment: { NODE_ID: "queue_2", NODE_TYPE: "queue", PYTHONUNBUFFERED: 1 }
+    ports: ["8012:8012"] # Port Host 8012 -> Port Internal 8012
+    networks: [distributed_app_net]
+    depends_on: [redis]
+    restart: unless-stopped
+  queue_node_3:
+    build: .
+    container_name: queue_node_3
+    environment: { NODE_ID: "queue_3", NODE_TYPE: "queue", PYTHONUNBUFFERED: 1 }
+    ports: ["8013:8013"] # Port Host 8013 -> Port Internal 8013
+    networks: [distributed_app_net]
+    depends_on: [redis]
+    restart: unless-stopped
+  cache_node_1:
+    build: .
+    container_name: cache_node_1
+    environment:
+      NODE_ID: "cache_1" # ID Unik
+      NODE_TYPE: "cache"
+      PYTHONUNBUFFERED: 1
+    ports: ["8021:8021"] # Port Host 8021 -> Port Internal 8021
+    networks: [distributed_app_net]
+    restart: unless-stopped
+  cache_node_2:
+    build: .
+    container_name: cache_node_2
+    environment: { NODE_ID: "cache_2", NODE_TYPE: "cache", PYTHONUNBUFFERED: 1 }
+    ports: ["8022:8022"] # Port Host 8022 -> Port Internal 8022
+    networks: [distributed_app_net]
+    restart: unless-stopped
+  cache_node_3:
+    build: .
+    container_name: cache_node_3
+    environment: { NODE_ID: "cache_3", NODE_TYPE: "cache", PYTHONUNBUFFERED: 1 }
+    ports: ["8023:8023"] # Port Host 8023 -> Port Internal 8023
+    networks: [distributed_app_net]
+    restart: unless-stopped
+networks:
+  distributed_app_net:
+    driver: bridge
